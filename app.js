@@ -8,6 +8,8 @@ import { ownAvailability, toggleSelection, selectionEqual, saveAvailability } fr
 import { syncNavigation } from './navigation.js?v=1.2.5';
 import { KIDS_PERMISSIONS, kidsPermissionChips, kidsTeamUI, familyAccessUI, familyPortalUI } from './kids-ui.js?v=1.2.6';
 
+import { mountFormsPlanner } from './forms-planner.js?v=1.2.7';
+
 const $ = (sel) => document.querySelector(sel);
 const esc = (v = '') => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FN = { professor:'Professor', auxiliar:'Auxiliar', lanche:'Lanche', portaria:'Portaria' };
@@ -142,7 +144,7 @@ function renderToast() {
 function renderHeader() {
   const title=$('#app header h1');
   if(title && !title.querySelector('[data-app-version]')) {
-    title.insertAdjacentHTML('beforeend', '<small data-app-version style="font-size:10px;font-weight:600;letter-spacing:0;margin-left:5px;opacity:.7">v1.2.6</small>');
+    title.insertAdjacentHTML('beforeend', '<small data-app-version style="font-size:10px;font-weight:600;letter-spacing:0;margin-left:5px;opacity:.7">v1.2.7</small>');
   }
   $('#seg').innerHTML=state.user && (canWork()||state.family?.status==='ativo')
     ? `<span class="mut" style="padding:0 10px;align-self:center">${esc(first())}</span><button data-a="out" aria-label="Sair da conta">Sair</button>` : '';
@@ -347,7 +349,7 @@ function activeUI() {
     case 'perfil':return profileUI();
     case 'escala':return state.agendaError?
       '<h2>Minha Escala</h2><div class="alert">Não foi possível carregar as escalas. Suas outras funções continuam disponíveis.</div><button class="btn ghost" data-a="agenda-refresh">Tentar novamente</button>':
-      isLeader()?leaderAgendaUI({rows:state.schedules,availability:state.availability,people:state.people,turmas:state.kidsClasses,labels:FN,esc}):
+      isLeader()?'<div id="forms-planner"></div>'+leaderAgendaUI({rows:state.schedules,availability:state.availability,people:state.people,turmas:state.kidsClasses,labels:FN,esc}):
       volunteerAgendaUI({rows:state.schedules.filter(x=>x.pessoa_id===state.user?.id),availability:state.availability.filter(x=>x.pessoa_id===state.user?.id),draftSelection:state.availabilityDraft,selectedDate:state.selectedAvailabilityDate,labels:FN,esc});
     default:return homeUI();
   }
@@ -458,6 +460,7 @@ function render() {
   } else if(!state.user && ['family-login','family-signup','family-email-wait'].includes(state.auth)){
     $('#main').innerHTML=familyAccessUI({family:null,auth:state.auth,term:state.kidsTerm,esc});
   } else $('#main').innerHTML=state.user && canWork()?activeUI():authUI();
+  mountFormsPlanner({root:$('#forms-planner'),owner:state.user&&canWork()&&isLeader()?state.user.id:null,people:state.people,schedules:state.schedules});
   renderAvailabilityBar();
   renderToast();renderModal();
   paintInviteQR();
